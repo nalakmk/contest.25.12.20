@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>영어 말하기 연습 (대본 수정버전)</title>
+    <style>
+        /* --- 기본 스타일 --- */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; padding: 0; 
+            background-color: #f4f7f6; 
+            color: #333;
+            padding-bottom: 140px; /* 하단 컨트롤바 공간 확보 */
+        }
+        
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .hidden { display: none !important; }
+
+        /* --- 상단 헤더 (고정) --- */
+        .header-wrapper {
+            position: sticky; top: 0; left: 0; right: 0; z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* 1층: 버튼 및 제목 */
+        .header {
+            background: white;
+            padding: 10px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #eee;
+        }
+        .header h2 { margin: 0; font-size: 1.1em; color: #2c3e50; }
+        .btn-sm { padding: 6px 12px; border-radius: 15px; border: none; cursor: pointer; font-weight: bold; font-size: 0.9em;}
+        .btn-back { background: #95a5a6; color: white; }
+        .btn-play-all { background: #3498db; color: white; }
+
+        /* 2층: 속도 조절바 */
+        .speed-bar {
+            background: #fdfdfd;
+            padding: 8px 20px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 0.9em; color: #555;
+        }
+        input[type=range] {
+            width: 150px; margin: 0 10px; cursor: pointer; accent-color: #e67e22;
+        }
+
+        /* --- 로그인 & 선택 화면 --- */
+        .login-box { 
+            background: white; padding: 40px; border-radius: 15px; 
+            text-align: center; margin-top: 50px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+        }
+        input[type=text] { 
+            width: 80%; padding: 15px; font-size: 1.2em; 
+            margin: 20px 0; border: 2px solid #ddd; border-radius: 8px; text-align: center; 
+        }
+        .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .card-btn {
+            background: white; border: 2px solid #ecf0f1; border-radius: 12px;
+            padding: 20px; cursor: pointer; transition: 0.2s; text-align: left;
+        }
+        .card-btn:hover { border-color: #3498db; transform: translateY(-3px); }
+        .card-btn h3 { margin: 0 0 5px 0; color: #2c3e50; }
+        .card-btn p { margin: 0; color: #7f8c8d; font-size: 0.9em; }
+
+        /* --- 본문 텍스트 영역 --- */
+        .script-content { 
+            line-height: 1.9; font-size: 1.35em; 
+            background: white; padding: 30px; border-radius: 10px; margin-top: 20px; 
+        }
+        .sentence {
+            cursor: pointer; padding: 3px 6px; border-radius: 5px; transition: background 0.2s;
+            display: inline; 
+        }
+        .sentence:hover { background-color: #e0f7fa; }
+        .sentence.playing { background-color: #fff3cd; font-weight: bold; border-bottom: 3px solid #f1c40f; color: #d35400; }
+
+        /* --- 하단 고정 컨트롤바 (녹음기) --- */
+        .footer-controls {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: white; padding: 15px;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column; align-items: center; z-index: 200;
+        }
+        .timer { font-size: 1.5em; font-weight: bold; color: #e74c3c; margin-bottom: 10px; font-family: monospace; }
+        
+        .control-btns { display: flex; gap: 15px; width: 100%; max-width: 600px; justify-content: center; }
+        .btn-circle {
+            width: 60px; height: 60px; border-radius: 50%; border: none;
+            font-size: 1.5em; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: 0.2s;
+        }
+        .btn-rec { background: #e74c3c; color: white; }
+        .btn-rec.recording { animation: pulse 1.5s infinite; background: #c0392b; }
+        .btn-stop { background: #7f8c8d; color: white; }
+        
+        /* 전송 버튼 (녹음 끝나면 등장) */
+        .send-area { width: 100%; max-width: 600px; margin-top: 10px; display: none; }
+        .btn-send {
+            width: 100%; padding: 12px; background: #27ae60; color: white; border: none;
+            border-radius: 8px; font-size: 1.1em; font-weight: bold; cursor: pointer;
+        }
+        .btn-send:disabled { background: #bdc3c7; }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        
+        /* 모바일 대응 */
+        @media (max-width: 600px) {
+            .grid-menu { grid-template-columns: 1fr; }
+            .script-content { padding: 20px; font-size: 1.2em; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="loginScreen">
+        <div class="login-box">
+            <h1>🎙️ 영어 말하기 대회</h1>
+            <p>이름을 입력해주세요</p>
+            <input type="text" id="username" placeholder="예: 김철수">
+            <button class="btn-sm" style="background:#2c3e50; color:white; width:80%; padding:15px; font-size:1.1em; border-radius:8px;" onclick="goToList()">시작하기</button>
+        </div>
+    </div>
+
+    <div class="container hidden" id="listScreen">
+        <h2 style="text-align:center;">연습할 글을 선택하세요</h2>
+        <div class="grid-menu">
+            <div class="card-btn" onclick="selectScript('student1', '신민서 - Geckos')">
+                <h3>🦎 신민서</h3>
+                <p>How Geckos Smell...</p>
+            </div>
+            <div class="card-btn" onclick="selectScript('student2', '이한용 - Moai')">
+                <h3>🗿 이한용</h3>
+                <p>Moai Stone Statue</p>
+            </div>
+            <div class="card-btn" onclick="selectScript('student3', '방소율 - Korean Food')">
+                <h3>🌿 방소율</h3>
+                <p>Why Korean Food...</p>
+            </div>
+            <div class="card-btn" onclick="selectScript('student4', '김도원 - Teleport')">
+                <h3>⚡ 김도원</h3>
+                <p>Why Can’t We Teleport?</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="hidden" id="practiceScreen">
+        <div class="header-wrapper">
+            <div class="header">
+                <button class="btn-sm btn-back" onclick="goBack()">⬅ 목록</button>
+                <span id="currentTitle" style="font-weight:bold;">학생 이름</span>
+                <button class="btn-sm btn-play-all" onclick="playAll()">🔊 전체 듣기</button>
+            </div>
+            <div class="speed-bar">
+                <span>🐢 Slow</span>
+                <input type="range" id="speedSlider" min="0.5" max="1.2" step="0.1" value="1.0" oninput="updateSpeedUI()">
+                <span>Fast 🐇 <span id="speedVal" style="font-weight:bold; color:#e67e22;">1.0</span>x</span>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="script-content" id="scriptDisplay">
+                </div>
+        </div>
+
+        <div class="footer-controls">
+            <div class="timer" id="timerDisplay">00:00</div>
+            
+            <div class="control-btns">
+                <button class="btn-circle btn-rec" id="recBtn" onclick="toggleRecord()">🎤</button>
+                <button class="btn-circle btn-stop" id="stopBtn" onclick="stopRecord()" disabled>⏹</button>
+            </div>
+
+            <div class="send-area" id="sendArea">
+                <button class="btn-send" id="sendBtn" onclick="submitData()">📤 방금 녹음한 파일 제출하기</button>
+                <p id="statusMsg" style="text-align: center; margin: 5px 0 0 0; font-size: 0.9em; color: blue;"></p>
+            </div>
+        </div>
+    </div>
+
+<script>
+    /* =========================================
+       1. 설정 및 데이터 (수정된 대본 반영됨)
+       ========================================= */
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOHEOv77gfKnFWwVBuaqyb6w7af1TOrcN3NwM1fCrD3o8IfGTQzrETGpP1b7e0vZ0j/exec"; // ★ 여기에 구글 앱스스크립트 주소를 넣어주세요 ★
+
+    const scripts = {
+        "student1": [
+            "What if I told you some animals don’t use their nose to smell?",
+            "Today, I’m going to tell you about one of them—a small animal with a big superpower: the gecko.",
+            "Geckos can actually smell with their tongues.",
+            "I really love lizards, so I have a pet gecko at home.",
+            "When I first learned that geckos smell with their tongues, I was very surprised.",
+            "I wanted to know how this amazing skill works.",
+            "Let me explain how a gecko smells.",
+            "The gecko sticks out its tongue and collects tiny particles from the air.",
+            "Then it puts them on a special organ in its mouth, which is called Jacobson’s organ.",
+            "This organ sends information to the brain, so the gecko can understand what it is smelling.",
+            "When a gecko licks several times, it can smell more exactly.",
+            "I wanted to try something with my pet gecko called Lecko.",
+            "First, I put Lecko on my hand, but he didn’t lick my hand at all.",
+            "Next, I put Lecko on my mom’s hand, and he started licking her hand right away!",
+            "My guess is that her hand had many interesting scents for Lecko.",
+            "I believe geckos explore the world in a very special way.",
+            "They use their tongues and a special organ to discover all the different smells around them.",
+            "Thank you for listening!"
+        ],
+        "student2": [
+            "Have you ever heard a rumor that a statue is drilling all the way through the Earth?",
+            "I love mysterious stories like that, so I want to talk about a famous mystery—the Moai stone statues.",
+            "First, let me tell you where they are.",
+            "The Moai stone statues are on Easter Island, off the coast of Chile.",
+            "Only their heads and shoulders stick out above the ground,",
+            "So, we start to wonder: where are the other parts of their bodies?",
+            "According to one rumor, the hand of a Moai statue is in Korea.",
+            "In 호미곶, there is a big sculpture shaped like a hand, called the “Hand of Coexistence.”",
+            "Some people say it might be the hand of a Moai statue.",
+            "Another rumor is about Stonehenge, a famous stone monument in the U.K.",
+            "Some people even think Stonehenge could be the foot of a Moai statue.",
+            "But are these rumors really possible? I believe they’re not.",
+            "To go all the way through the Earth, a statue would have to pass the very hot core of the Earth, and the stone would melt long before that.",
+            "Also,the Moai statues were made about 500 to 800 years ago,",
+            "but there weren't any machines that could drill through the whole Earth.",
+            "So, they are not really drilling through the Earth!",
+            "But still, wouldn’t it be cool if they could? Thank you for listening."
+        ],
+        "student3": [
+            "Do you like Korean vegetable side dishes called Namul?",
+            "Be honest. Many kids say, “No!”",
+            "I also used to hate namul. I pushed it to the side of my plate every time.",
+            "But look at a Korean table.",
+            "There are greens everywhere.",
+            "Why does Korean food have so many greens? Let’s go  on a little history adventure to find the answer.",
+            "First, let’s go back to the Joseon Dynasty, when most people were farmers.",
+            "People didn’t have enough food.",
+            "To help them survive, the king taught them how to use wild greens.",
+            "People could go out, pick Namul, and have something to eat.",
+            "But Koreans didn’t just eat greens to survive; they also enjoyed them.",
+            "A famous scholar named Jeong Yak-yong wrote,",
+            "“I caught many fish with my brothers, and we made a stew with a herb called minari. It was so tasty!”",
+            "Also, King Yeonsangun, who was a real gourmet, especially loved the wild greens from the mountains of Gangwon-do.",
+            "So from the farmers’ tables to the king’s table, everyone was eating greens.",
+            "After I learned this history, I started to like namul.",
+            "Now I eat them proudly.",
+            "I hope you will try Korean greens too. Thank you for listening!"
+        ],
+        "student4": [
+            "Have you ever wished you could teleport to school in one second?",
+            "I have.",
+            "If we could teleport, we could save energy, travel anywhere in a moment,",
+            "and never be late again.",
+            "But can we actually do it? The answer is : No.",
+            "Today, I want to share three big problems: one about our body, one about speed, and one about energy.",
+            "Let’s start with speed.",
+            "To teleport, our body would have to be taken apart into molecules and then put together again.",
+            "In movies, this looks simple and cool. But in real life, this isn’t possible.",
+            "There’s another problem : speed.",
+            "We need to move faster than the speed of light.",
+            "However, nothing with mass can go faster than light.",
+            "Also, If we tried to move that fast, that would make a huge explosion, which is very dangerous.",
+            "The last is about energy!",
+            "Einstein says: when something gets closer to the speed of light, it needs more and more energy.",
+            "In other words, we need infinite energy, but this doesn't seem possible now.",
+            "But still, we totally need teleportation in city life! Any ideas on how?",
+            "Thank you for listening!"
+        ]
+    };
+
+    // 상태 변수
+    let currentUser = "";
+    let currentStudentId = "";
+    let currentSentences = [];
+    
+    // TTS 관련
+    let synth = window.speechSynthesis;
+    let voices = [];
+    let currentSpeed = 1.0;
+    
+    // 녹음 관련
+    let mediaRecorder;
+    let audioChunks = [];
+    let finalBlob = null;
+    let isRecording = false;
+    let startTime;
+    let timerInterval;
+    let finalDuration = "00:00";
+
+    /* =========================================
+       2. 화면 이동 및 초기화
+       ========================================= */
+    function loadVoices() { voices = synth.getVoices(); }
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+
+    function goToList() {
+        const name = document.getElementById('username').value;
+        if (!name) return alert("이름을 입력해주세요!");
+        currentUser = name;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('listScreen').classList.remove('hidden');
+    }
+
+    function selectScript(id, title) {
+        currentStudentId = id;
+        currentSentences = scripts[id];
+        
+        document.getElementById('currentTitle').innerText = title;
+        document.getElementById('listScreen').classList.add('hidden');
+        document.getElementById('practiceScreen').classList.remove('hidden');
+        
+        renderScript();
+        resetRecorderUI();
+    }
+
+    function goBack() {
+        if(isRecording) {
+            if(!confirm("녹음 중입니다. 그만두고 돌아가시겠습니까?")) return;
+            stopRecord();
+        }
+        document.getElementById('practiceScreen').classList.add('hidden');
+        document.getElementById('listScreen').classList.remove('hidden');
+        synth.cancel(); 
+    }
+
+    function renderScript() {
+        const container = document.getElementById('scriptDisplay');
+        container.innerHTML = "";
+        
+        currentSentences.forEach((txt, idx) => {
+            const span = document.createElement('span');
+            span.className = 'sentence';
+            span.id = 'sent-' + idx;
+            span.innerText = txt + " "; 
+            span.onclick = () => playSentence(idx);
+            container.appendChild(span);
+        });
+    }
+
+    function updateSpeedUI() {
+        currentSpeed = document.getElementById('speedSlider').value;
+        document.getElementById('speedVal').innerText = currentSpeed;
+    }
+
+    /* =========================================
+       3. TTS (듣기) 기능
+       ========================================= */
+    function getVoice() {
+        return voices.find(v => v.name.includes('Google US English')) || 
+               voices.find(v => v.lang.includes('en-US'));
+    }
+
+    function playSentence(idx) {
+        synth.cancel(); // 기존 음성 중단 (녹음은 유지)
+        
+        // 스타일 초기화
+        document.querySelectorAll('.sentence').forEach(el => el.classList.remove('playing'));
+        document.getElementById('sent-' + idx).classList.add('playing');
+
+        const txt = currentSentences[idx];
+        const utter = new SpeechSynthesisUtterance(txt);
+        utter.lang = 'en-US';
+        utter.rate = currentSpeed; // 슬라이더 속도 적용
+
+        const enVoice = getVoice();
+        if (enVoice) utter.voice = enVoice;
+
+        utter.onend = () => {
+            document.getElementById('sent-' + idx).classList.remove('playing');
+        };
+
+        synth.speak(utter);
+    }
+
+    function playAll() {
+        if(synth.speaking) {
+            synth.cancel();
+            return;
+        }
+        speakSequence(0);
+    }
+
+    function speakSequence(idx) {
+        if (idx >= currentSentences.length) return;
+        if (!document.getElementById('practiceScreen').checkVisibility()) return; 
+
+        // 하이라이트
+        document.querySelectorAll('.sentence').forEach(el => el.classList.remove('playing'));
+        document.getElementById('sent-' + idx).classList.add('playing');
+
+        const utter = new SpeechSynthesisUtterance(currentSentences[idx]);
+        utter.lang = 'en-US';
+        utter.rate = currentSpeed; 
+        
+        const enVoice = getVoice();
+        if (enVoice) utter.voice = enVoice;
+
+        utter.onend = () => {
+             document.getElementById('sent-' + idx).classList.remove('playing');
+             speakSequence(idx + 1); 
+        };
+        
+        synth.speak(utter);
+    }
+
+    /* =========================================
+       4. 녹음 및 타이머 기능
+       ========================================= */
+    function resetRecorderUI() {
+        document.getElementById('timerDisplay').innerText = "00:00";
+        document.getElementById('sendArea').style.display = 'none';
+        document.getElementById('statusMsg').innerText = "";
+        document.getElementById('sendBtn').disabled = false;
+        finalBlob = null;
+    }
+
+    async function toggleRecord() {
+        if (!isRecording) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: { echoCancellation: true } 
+                });
+                
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+                
+                mediaRecorder.onstop = () => {
+                    finalBlob = new Blob(audioChunks, { type: 'audio/mp3' });
+                    document.getElementById('sendArea').style.display = 'block';
+                    document.getElementById('recBtn').disabled = false;
+                    document.getElementById('stopBtn').disabled = true;
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                
+                document.getElementById('recBtn').classList.add('recording');
+                document.getElementById('recBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('sendArea').style.display = 'none';
+                
+                startTimer();
+                
+            } catch (err) {
+                alert("마이크 권한이 필요합니다. 설정에서 허용해주세요.");
+            }
+        }
+    }
+
+    function stopRecord() {
+        if (isRecording) {
+            mediaRecorder.stop();
+            isRecording = false;
+            stopTimer();
+            
+            document.getElementById('recBtn').classList.remove('recording');
+            document.getElementById('recBtn').disabled = false;
+        }
+    }
+
+    // 타이머
+    function startTimer() {
+        startTime = Date.now();
+        timerInterval = setInterval(() => {
+            let diff = Date.now() - startTime;
+            let min = Math.floor(diff / 60000);
+            let sec = Math.floor((diff % 60000) / 1000);
+            finalDuration = `${pad(min)}:${pad(sec)}`;
+            document.getElementById('timerDisplay').innerText = finalDuration;
+        }, 1000);
+    }
+    
+    function stopTimer() { clearInterval(timerInterval); }
+    function pad(n) { return n < 10 ? '0'+n : n; }
+
+    /* =========================================
+       5. 데이터 전송 기능
+       ========================================= */
+    function submitData() {
+        if (!finalBlob) return alert("전송할 녹음 파일이 없습니다.");
+        
+        const btn = document.getElementById('sendBtn');
+        const msg = document.getElementById('statusMsg');
+        btn.disabled = true;
+        btn.innerText = "전송 중...";
+        
+        const reader = new FileReader();
+        reader.readAsDataURL(finalBlob); 
+        reader.onloadend = function() {
+            const base64data = reader.result.split(',')[1];
+            
+            const payload = {
+                filename: `${currentUser}_${currentStudentId}_${finalDuration}.mp3`,
+                mimeType: "audio/mp3",
+                fileBase64: base64data,
+                username: currentUser,
+                duration: finalDuration
+            };
+            
+            fetch(APPS_SCRIPT_URL, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.result === 'success') {
+                    btn.innerText = "✅ 전송 완료!";
+                    msg.innerText = "파일이 전송되었습니다. 새로운 녹음을 하려면 마이크 버튼을 누르세요.";
+                } else {
+                    btn.innerText = "전송 실패";
+                    msg.innerText = "오류: " + data.error;
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                btn.innerText = "전송 실패";
+                msg.innerText = "네트워크 오류 발생";
+                console.error(err);
+                btn.disabled = false;
+            });
+        };
+    }
+</script>
+
+</body>
+</html>
